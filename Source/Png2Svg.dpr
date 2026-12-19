@@ -8,7 +8,8 @@
 uses
   System.Classes,
   System.SysUtils,
-  Png2Svg.Classes in 'Png2Svg.Classes.pas';
+  Png2Svg.Classes in 'Png2Svg.Classes.pas',
+  Png2Svg.Optimizer in 'Png2Svg.Optimizer.pas';
 
 var
   LOptions: TPng2SvgOptions;
@@ -40,6 +41,9 @@ var
       if LParam = '-o' then
         Include(LOptions, psOutputSvg)
       else
+      if LParam = '-optimize' then
+        Include(LOptions, psOptimize)
+      else
       if LParam = '-p' then
         Include(LOptions, psUsePathElement)
       else
@@ -55,29 +59,39 @@ var
 
   function GetDestination: string;
   const
+    DIRECTORY_NOT_FOUND = 'The specified directory "%s" is not found';
     SVG_EXT = '.svg';
   var
-    LPath: string;
+    LPath, LSourcePath, LSvgFilename: string;
   begin
     Result := LDestination;
 
+    LSourcePath := ExtractFilepath(LSource);
+    LSvgFilename := ChangeFileExt(ExtractFilename(LSource), SVG_EXT);
+
     if Result.IsEmpty then
-      Result := ChangeFileExt(LSource, SVG_EXT)
+      Result := LSourcePath + LSvgFilename
     else
     if DirectoryExists(Result) then
-      Result := IncludeTrailingPathDelimiter(Result) + ChangeFileExt(ExtractFilename(LSource), SVG_EXT)
+      Result := IncludeTrailingPathDelimiter(Result) + LSvgFilename
+    else
+    if DirectoryExists(LSourcePath + Result) then
+      Result := IncludeTrailingPathDelimiter(LSourcePath + Result) + LSvgFilename
+    else
+    if ExtractFileExt(Result).IsEmpty then
+    begin
+      if not FileExists(Result) then
+        raise EDirectoryNotFoundException.Create(Format(DIRECTORY_NOT_FOUND, [Result]));
+    end
     else
     begin
-      LPath := IncludeTrailingPathDelimiter(ExtractFilepath(LSource)) + IncludeTrailingPathDelimiter(Result);
+      if not DirectoryExists(ExtractFilepath(Result)) and DirectoryExists(LSourcePath + ExtractFilepath(Result)) then
+        Result := LSourcePath + Result;
 
-      if DirectoryExists(LPath) then
-        Result := LPath + ChangeFileExt(ExtractFilename(LSource), SVG_EXT)
-      else
-      if not DirectoryExists(ExtractFilepath(Result)) and not ExtractFileExt(Result).IsEmpty then
-        Result := IncludeTrailingPathDelimiter(ExtractFilepath(LSource)) + Result
-      else
-      if not FileExists(Result) then
-        raise EDirectoryNotFoundException.Create(Format('The specified directory "%s" is not found', [Result]));
+      LPath := ExtractFilepath(Result);
+
+      if not LPath.IsEmpty and not DirectoryExists(LPath) then
+        raise EDirectoryNotFoundException.Create(Format(DIRECTORY_NOT_FOUND, [LPath]));
     end;
   end;
 

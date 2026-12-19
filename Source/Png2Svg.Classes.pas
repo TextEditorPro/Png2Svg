@@ -6,7 +6,7 @@ uses
   System.Classes, System.SysUtils, Vcl.Graphics, Vcl.Imaging.pngimage;
 
 type
-  TPng2SvgOption = (psIgnoreAlpha, psNoPixelMerge, psMinify, psOutputSvg, psSaveSvg, psShowLog, psUsePathElement);
+  TPng2SvgOption = (psIgnoreAlpha, psNoPixelMerge, psMinify, psOptimize, psOutputSvg, psSaveSvg, psShowLog, psUsePathElement);
   TPng2SvgOptions = set of TPng2SvgOption;
 
   TPng2Svg = class(TObject)
@@ -31,6 +31,7 @@ type
     function GetTimeStamp: string;
     function MakeColorAlphaKey(const AColor: TColor; const AAlpha: Byte): Cardinal;
     function MinifyXML(const AXML: string): string;
+    function OptimizeXML(const AXML: string): string;
     function ScalePixelSize(const AValue: Integer): Integer; inline;
     procedure GenerateSVGFromRects(const ARects: TArray<TColorRect>);
     procedure MergePixels(var ARects: TArray<TColorRect>; const APngImage: TPngImage);
@@ -48,7 +49,7 @@ type
 implementation
 
 uses
-  Winapi.Windows, System.Diagnostics, System.Generics.Collections, System.UITypes;
+  Winapi.Windows, System.Diagnostics, System.Generics.Collections, System.UITypes, Png2Svg.Optimizer;
 
 constructor TPng2Svg.Create(const AOptions: TPng2SvgOptions);
 begin
@@ -116,6 +117,16 @@ begin
   finally
     LStringBuilder.Free;
   end;
+end;
+
+function TPng2Svg.OptimizeXML(const AXML: string): string;
+var
+  LOptions: TSVGOptimizerOptions;
+begin
+  LOptions := TSVGOptimizerOptions.Default;
+  LOptions.Pretty := not (psMinify in FOptions);
+
+  Result := OptimizeSVG(AXML, LOptions);
 end;
 
 function TPng2Svg.ScalePixelSize(const AValue: Integer): Integer;
@@ -462,6 +473,9 @@ begin
     WriteLn(GetTimeStamp + ': Conversion to ' + FFilenameSvg + ' done in ' + LStopwatch.ElapsedMilliseconds.ToString + 'ms');
   end;
 
+  if psOptimize in FOptions then
+    FSVGStrings.Text := OptimizeXML(FSVGStrings.Text)
+  else
   if psMinify in FOptions then
     FSVGStrings.Text := MinifyXML(FSVGStrings.Text);
 
