@@ -24,9 +24,10 @@ png2svg [-ia][-log][-nm][-m][-o][-optimize][-p] <png filename|directory> [<svg f
 |-log|Show log|
 |-nm|No pixel merge|
 |-m|Minify|
-|-o|Output svg|
+|-o|Output svg to the console instead of a file|
 |-optimize|Optimize svg|
 |-p|Use path element|
+|-help|Show usage (also `-h`, `--help`, and `-?`)|
 
 ### Examples
 

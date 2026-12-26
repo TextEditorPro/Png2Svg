@@ -7,13 +7,15 @@
 
 uses
   System.Classes,
+  System.StrUtils,
   System.SysUtils,
   Png2Svg.Classes in 'Png2Svg.Classes.pas',
   Png2Svg.Optimizer in 'Png2Svg.Optimizer.pas';
 
 var
   LOptions: TPng2SvgOptions;
-  LSource, LDestination: string;
+  LShowUsage: Boolean;
+  LSource,LDestination: string;
 
   procedure GetParams;
   var
@@ -26,6 +28,9 @@ var
     begin
       LParam := ParamStr(LIndex);
 
+      if MatchStr(LParam, ['-?', '-h', '-help', '--help']) then
+        LShowUsage := True
+      else
       if LParam = '-ia' then
         Include(LOptions, psIgnoreAlpha)
       else
@@ -55,6 +60,29 @@ var
       else
         Break;
     end;
+  end;
+
+  procedure ShowUsage;
+  begin
+    Writeln('Converts png files to pixel-perfect svg files.');
+    Writeln;
+    Writeln('Usage:');
+    Writeln('  png2svg [-ia][-log][-nm][-m][-o][-optimize][-p] <png filename|directory> [<svg filename|directory>]');
+    Writeln;
+    Writeln('Params:');
+    Writeln('  -ia        Ignore alpha channel');
+    Writeln('  -log       Show log');
+    Writeln('  -nm        No pixel merge');
+    Writeln('  -m         Minify');
+    Writeln('  -o         Output svg to the console instead of a file');
+    Writeln('  -optimize  Optimize svg');
+    Writeln('  -p         Use path element');
+    Writeln('  -help      Show usage');
+    Writeln;
+    Writeln('Examples:');
+    Writeln('  png2svg Example.png');
+    Writeln('  png2svg "C:\pngs\Example.png" "C:\svgs\Named.svg"');
+    Writeln('  png2svg -p -m -optimize "C:\pngs" "C:\svgs"');
   end;
 
   function GetDestination: string;
@@ -121,9 +149,17 @@ begin
   try
     GetParams;
 
+    if LShowUsage then
+    begin
+      ShowUsage;
+      Exit;
+    end;
+
     if LSource.IsEmpty then
     begin
       Writeln('No png file or directory specified.');
+      Writeln;
+      ShowUsage;
       Exit;
     end;
 
